@@ -10,7 +10,7 @@
 import { type ConnectionPoint, edgeAnchorId, parseConnectionPointId, parseEdgeCenterId } from '@borkdominik-biguml/uml-glsp-server';
 import { getDefaultProperties, storedAstTypeOf } from '@borkdominik-biguml/uml-glsp-server/gen/vscode';
 import { createRandomUUID, type IdAstNode, type jsonPatch, type SerializeAstNode } from '@borkdominik-biguml/uml-model-server';
-import { type Edge, reflection } from '@borkdominik-biguml/uml-model-server/grammar';
+import { type Edge, EdgeAnchor, reflection } from '@borkdominik-biguml/uml-model-server/grammar';
 import {
     type Command,
     CreateEdgeOperation,
@@ -61,13 +61,6 @@ export class GenericCreateEdgeOperationHandler extends OperationHandler implemen
     }
 
     override createCommand(operation: CreateEdgeOperation): Command {
-        // Asked of the ends as they were drawn, before an extension reads them differently: what the user
-        // pointed at is what the metamodel has to admit.
-        if (!this.relationTypes.admits(operation.elementTypeId, operation.sourceElementId, operation.targetElementId)) {
-            throw new Error(
-                `An edge of type '${operation.elementTypeId}' cannot run from '${operation.sourceElementId}' to '${operation.targetElementId}'`
-            );
-        }
         // Anchors first: the relation refers to them, and one ending on another edge's centre dot needs the
         // anchor on that edge to exist when it is linked (see `anchorReferenceFor`).
         const anchors: jsonPatch.AddOperation<unknown>[] = [];
@@ -99,6 +92,17 @@ export class GenericCreateEdgeOperationHandler extends OperationHandler implemen
                 : this.resolveEnds(source?.ownerId ?? operation.sourceElementId, target?.ownerId ?? operation.targetElementId);
         if ((!sourceAnchor && !sourceNode) || (!targetAnchor && !targetNode)) {
             throw new Error('Source or target node not found for creating edge');
+        }
+
+        // Asked of the ends as resolved, not as drawn: an extension may read a clicked element as another
+        // (a package merge dropped on a merge connector runs to the package the connector runs into), and
+        // what is stored - and what the grammar has to link back - is the resolved end.
+        const sourceType = sourceAnchor ? EdgeAnchor.$type : sourceNode!.$type;
+        const targetType = targetAnchor ? EdgeAnchor.$type : targetNode!.$type;
+        if (!this.relationTypes.admitsTypes(operation.elementTypeId, sourceType, targetType)) {
+            throw new Error(
+                `An edge of type '${operation.elementTypeId}' cannot run from '${operation.sourceElementId}' (${sourceType}) to '${operation.targetElementId}' (${targetType})`
+            );
         }
 
         const astType = storedAstTypeOf(operation.elementTypeId);

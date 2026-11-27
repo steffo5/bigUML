@@ -8,8 +8,8 @@
  **********************************************************************************/
 
 import { parseConnectionPointId, parseEdgeCenterId, type RelationType } from '@borkdominik-biguml/uml-glsp-server';
-import { admitsEnd } from '@borkdominik-biguml/uml-glsp-server/gen/vscode';
-import { EdgeAnchor } from '@borkdominik-biguml/uml-model-server/grammar';
+import { admitsEnd, storedAstTypeOf } from '@borkdominik-biguml/uml-glsp-server/gen/vscode';
+import { EdgeAnchor, GenericEdge } from '@borkdominik-biguml/uml-model-server/grammar';
 import { type PaletteItem, ToolPaletteItemProvider, TriggerEdgeCreationAction } from '@eclipse-glsp/server';
 import { inject, injectable } from 'inversify';
 import { DiagramModelState } from '../model/diagram-model-state.js';
@@ -57,7 +57,10 @@ export class RelationTypeResolver {
         const collect = (items: PaletteItem[]): void => {
             for (const item of items) {
                 for (const action of item.actions) {
-                    if (TriggerEdgeCreationAction.is(action)) {
+                    // Generic Edge is left out. It runs between any two nodes, so it says nothing about the pair at hand:
+                    // offered here, every node would show the relation handles, no node would show the not-allowed cursor,
+                    // and the picker would open for nearly every pair.
+                    if (TriggerEdgeCreationAction.is(action) && storedAstTypeOf(action.elementTypeId) !== GenericEdge.$type) {
                         relationTypes.push({ elementTypeId: action.elementTypeId, label: item.label, icon: item.icon ?? '' });
                     }
                 }
@@ -68,10 +71,11 @@ export class RelationTypeResolver {
         return relationTypes.sort((a, b) => a.label.localeCompare(b.label));
     }
 
-    /** Whether an edge of `edgeTypeId` may run from `sourceId` to `targetId`. */
-    admits(edgeTypeId: string, sourceId: string, targetId: string): boolean {
-        const sourceType = this.endTypeOf(sourceId);
-        const targetType = this.endTypeOf(targetId);
+    /**
+     * Whether an edge of `edgeTypeId` may run from an element of AST type `sourceType` to one of `targetType`.
+     * For ends already resolved to what the edge will reference, which need not be what was clicked.
+     */
+    admitsTypes(edgeTypeId: string, sourceType: string | undefined, targetType: string | undefined): boolean {
         return (
             sourceType !== undefined &&
             targetType !== undefined &&

@@ -26,10 +26,9 @@ import { HideRelationHandlesAction, ShowRelationHandlesAction } from './relation
 import { isRelationHandle } from './relation-handle.js';
 
 /**
- * Shows arrows around the selected shape that a relation can be drawn from, the way the tool palette's
- * "Create relation" does - only started from the shape itself. Pressing an arrow starts the
- * `RelationCreationTool` with the shape as the source: clicking a target then, or dragging the arrow
- * onto one and letting go, creates the relation.
+ * Shows arrows around the selected shape that a relation can be drawn from - the only way the
+ * `RelationCreationTool` is started. Pressing an arrow starts it with the shape as the source: clicking a
+ * target then, or dragging the arrow onto one and letting go, creates the relation.
  *
  * A default tool, so the arrows are there while the diagram is being selected and moved about, and gone
  * as soon as any other tool is in use. They are shown for one selected shape at a time, and only where

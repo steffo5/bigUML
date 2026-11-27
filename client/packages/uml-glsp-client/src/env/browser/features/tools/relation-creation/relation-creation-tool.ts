@@ -71,7 +71,7 @@ export class RelationCreationTool extends EdgeCreationTool {
 
     protected override triggerAction = TriggerEdgeCreationAction.create(DefaultTypes.EDGE);
 
-    // Enabled from the palette rather than triggered: there is no type to trigger it with.
+    // Started by a shape's arrow (`StartRelationCreationAction`) rather than triggered: there is no type to trigger it with.
     protected override isTriggerAction = (_object: unknown): _object is TriggerEdgeCreationAction => false;
 
     /** The source the next relation starts at, where the tool was started from a shape's arrow. */
@@ -212,14 +212,11 @@ class RelationCreationToolMouseListener extends UmlEdgeCreationToolMouseListener
     }
 
     /**
-     * What Escape does: drops the source picked, or - with none picked yet, or with the type being chosen -
-     * leaves the tool, as dismissing the picker does.
+     * What Escape does: leaves the tool, back to selecting - whether a source is picked or the type is being
+     * chosen, as dismissing the picker does. The tool is only started from a shape's arrow, so staying in it
+     * with the source dropped would leave it running with nothing on screen to say so.
      */
     cancel(): Action[] {
-        if (this.isSourceSelected() && !this.choosing) {
-            this.dispose();
-            return [];
-        }
         this.picker.close();
         this.dispose();
         return [EnableDefaultToolsAction.create()];
